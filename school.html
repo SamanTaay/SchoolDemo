@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edinburgh Public School</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { crimson: '#A51C30', dark: '#1d1d1f', light: '#f5f5f7' },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          animation: { 'slow-pulse': 'slow-pulse 20s ease-in-out infinite' },
+          keyframes: {
+            'slow-pulse': {
+              '0%, 100%': { opacity: '0.6', transform: 'scale(1.05)' },
+              '50%': { opacity: '0.8', transform: 'scale(1.1)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer base { body { @apply antialiased text-[#1d1d1f] bg-white; } }
+    
+    /* Hide scrollbar for slider if we needed scrolling, but we are using absolute positioning fading */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Babel Standalone (Compiles React in browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React Application Code -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+    import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+    import { 
+      Menu, X, ChevronRight, GraduationCap, Users, BookOpen, Trophy, 
+      MapPin, Phone, Mail, ArrowRight, Search, Building2, FlaskConical, 
+      Globe, ChevronDown, PlayCircle, BookMarked, Award, ArrowUpRight,
+      ChevronLeft, Heart, Palette
+    } from 'https://esm.sh/lucide-react@0.344.0';
+
+    // --- Mock Data ---
+    const bentoStats = [
+      { label: 'Happy Students', value: '2,500+', desc: 'From Kindergarten to Grade 12.' },
+      { label: 'Student-Teacher Ratio', value: '15:1', desc: 'Personalized care and attention.' },
+      { label: 'Co-curricular Clubs', value: '40+', desc: 'Robotics, arts, debate, and more.' },
+      { label: 'Years of Excellence', value: '25+', desc: 'Nurturing leaders since 1998.' },
+    ];
+
+    const disciplines = [
+      { id: 'primary', title: 'Primary Years', desc: 'Building a strong foundation with joyful learning. We focus on curiosity, creativity, and the essential building blocks of literacy and numeracy.', img: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&q=80&w=1200' },
+      { id: 'middle', title: 'Middle School', desc: 'Encouraging exploration and independence. Our state-of-the-art labs and interactive classrooms keep growing minds engaged and challenged.', img: 'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&q=80&w=1200' },
+      { id: 'senior', title: 'Senior Secondary', desc: 'Preparing for the future. Focused board exam preparation, career counseling, and advanced studies in Science, Commerce, and Humanities.', img: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=1200' },
+      { id: 'sports', title: 'Sports & Arts', desc: 'Developing the whole child. World-class sports fields, indoor courts, music rooms, and art studios to foster teamwork and self-expression.', img: 'https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&q=80&w=1200' },
+    ];
+
+    // --- Reusable UI Components ---
+    const Button = ({ children, variant = 'primary', className = '', ...props }) => {
+      const baseStyle = "inline-flex items-center justify-center px-6 py-3 rounded-full text-sm font-medium transition-all duration-300 focus:outline-none";
+      const variants = {
+        primary: `bg-[#A51C30] text-white hover:bg-[#8a1526] hover:scale-105`,
+        secondary: `bg-[#1d1d1f] text-white hover:bg-[#333336] hover:scale-105`,
+        outline: `border border-[#d2d2d7] text-[#1d1d1f] hover:border-[#1d1d1f] hover:bg-gray-50`,
+        ghost: `text-[#1d1d1f] hover:text-[#A51C30]`,
+      };
+      return (
+        <button className={`${baseStyle} ${variants[variant]} ${className}`} {...props}>
+          {children}
+        </button>
+      );
+    };
+
+    const SectionHeading = ({ title, subtitle, align = 'left' }) => (
+      <div className={`mb-8 md:mb-12 ${align === 'center' ? 'text-center' : ''}`}>
+        {subtitle && <h3 className={`text-[#A51C30] text-xs font-bold uppercase tracking-widest mb-3`}>{subtitle}</h3>}
+        <h2 className="font-serif text-4xl md:text-5xl lg:text-7xl text-[#1d1d1f] leading-tight tracking-tight">
+          {title}
+        </h2>
+      </div>
+    );
+
+    // --- Sections ---
+    const Navigation = ({ currentPage, setCurrentPage }) => {
+      const [isOpen, setIsOpen] = useState(false);
+      const [scrolled, setScrolled] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => setScrolled(window.scrollY > 20);
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      const navItems = ['Home', 'Academics', 'Admissions', 'Campus Life', 'Parents'];
+
+      const navClasses = `fixed w-full z-50 transition-all duration-500 border-b ${
+        scrolled || currentPage !== 'Home' 
+          ? 'bg-white/90 backdrop-blur-md border-[#d2d2d7] shadow-sm' 
+          : 'bg-transparent border-transparent'
+      }`;
+
+      const textClasses = scrolled || currentPage !== 'Home' || isOpen ? 'text-[#1d1d1f]' : 'text-white';
+
+      return (
+        <nav className={navClasses}>
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16 md:h-20"> 
+              
+              <div className="flex-shrink-0 flex items-center cursor-pointer group" onClick={() => setCurrentPage('Home')}>
+                <Building2 className={`h-6 w-6 md:h-8 md:w-8 mr-2 transition-colors ${textClasses} group-hover:text-[#A51C30]`} />
+                <div className="flex flex-col justify-center">
+                    <span className={`font-serif font-bold text-lg md:text-2xl tracking-tight transition-colors leading-none ${textClasses}`}>
+                    Edinburgh
+                    </span>
+                    <span className={`text-[10px] md:text-xs font-medium tracking-widest uppercase mt-1 opacity-80 ${textClasses}`}>
+                    Public School
+                    </span>
+                </div>
+              </div>
+
+              <div className="hidden md:flex items-center space-x-8">
+                {navItems.map(item => (
+                  <button
+                    key={item}
+                    onClick={() => setCurrentPage(item)}
+                    className={`text-[13px] font-semibold tracking-wide transition-colors hover:text-[#A51C30] ${textClasses} ${currentPage === item && scrolled ? 'text-[#A51C30]' : ''}`}
+                  >
+                    {item}
+                  </button>
+                ))}
+                <Button onClick={() => setCurrentPage('Admissions')} variant={scrolled || currentPage !== 'Home' ? 'primary' : 'outline'} className={scrolled || currentPage !== 'Home' ? '' : '!text-white !border-white hover:!bg-white hover:!text-black'}>
+                    Apply Now
+                </Button>
+              </div>
+
+              <div className="md:hidden flex items-center">
+                <button onClick={() => setIsOpen(!isOpen)} className={`focus:outline-none p-2 ${textClasses}`}>
+                  {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className={`absolute top-full left-0 w-full bg-white backdrop-blur-xl border-b border-[#d2d2d7] transition-all duration-300 overflow-hidden ${isOpen ? 'max-h-[400px]' : 'max-h-0'}`}>
+            <div className="px-6 py-4 flex flex-col space-y-2">
+              {navItems.map(item => (
+                <button
+                  key={item}
+                  onClick={() => { setCurrentPage(item); setIsOpen(false); }}
+                  className="text-left text-lg font-medium text-[#1d1d1f] hover:text-[#A51C30] py-3 border-b border-[#f5f5f7] last:border-0"
+                >
+                  {item}
+                </button>
+              ))}
+              <Button onClick={() => { setCurrentPage('Admissions'); setIsOpen(false); }} className="w-full mt-4">
+                  Apply Now
+              </Button>
+            </div>
+          </div>
+        </nav>
+      );
+    };
+
+    const HeroSection = ({ setCurrentPage }) => (
+      <section className="relative h-[100svh] w-full bg-black overflow-hidden flex flex-col justify-center items-center text-center">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2500" 
+            alt="Students in a bright classroom" 
+            className="w-full h-full object-cover opacity-70 scale-105 animate-slow-pulse"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60"></div>
+        </div>
+
+        <div className="relative z-10 w-full max-w-5xl mx-auto px-6 flex flex-col items-center mt-20">
+          <h1 className="font-serif text-6xl md:text-8xl lg:text-[130px] text-white leading-tight tracking-tighter mb-4 drop-shadow-2xl">
+            Inspire.
+          </h1>
+          <p className="text-lg md:text-3xl text-white font-light max-w-2xl leading-snug mb-10 drop-shadow-lg">
+            Nurturing curiosity. Building character.<br/>
+            <span className="font-semibold text-white">Your child's future starts here.</span>
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+            <Button variant="primary" onClick={() => setCurrentPage('Admissions')} className="text-lg px-8 py-4 w-full sm:w-auto shadow-lg">
+              Admissions Open 2026
+            </Button>
+            <button 
+              onClick={() => setCurrentPage('Academics')} 
+              className="group flex items-center justify-center gap-2 text-white text-lg font-medium hover:text-[#A51C30] transition-colors px-6 py-4 rounded-full backdrop-blur-md bg-white/20 border border-white/30"
+            >
+              Explore Curriculum <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+
+    const IntroAndStatsSection = () => (
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-[1200px] mx-auto px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-center">
+            <div className="lg:w-1/2">
+              <SectionHeading subtitle="Welcome to Edinburgh" title="A Foundation for Life." align="left" />
+              <p className="text-[#86868b] text-base md:text-xl font-light leading-relaxed mb-8">
+                We believe that every child is unique and has the potential to achieve greatness. Our holistic approach to education combines rigorous academics with rich extracurricular programs, ensuring students grow into confident, compassionate, and capable global citizens.
+              </p>
+              <Button variant="outline" className="rounded-full px-8 py-3 text-base">Meet Our Principal</Button>
+            </div>
+            
+            <div className="lg:w-1/2 grid grid-cols-2 gap-4 md:gap-6 w-full">
+              {bentoStats.map((stat, idx) => (
+                <div 
+                  key={idx} 
+                  className="bg-[#f5f5f7] p-6 md:p-8 rounded-[24px] md:rounded-[32px] flex flex-col justify-center transition-all hover:-translate-y-1 hover:shadow-lg duration-300"
+                >
+                  <h4 className="font-serif text-3xl md:text-5xl text-[#A51C30] mb-2">{stat.value}</h4>
+                  <p className="text-[#1d1d1f] font-semibold text-sm md:text-lg mb-1 leading-tight">{stat.label}</p>
+                  <p className="text-[#86868b] text-xs md:text-sm hidden md:block">{stat.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+
+    const AcademicsSliderSection = () => {
+      const [activeIndex, setActiveIndex] = useState(0);
+
+      const nextSlide = () => setActiveIndex((prev) => (prev + 1) % disciplines.length);
+      const prevSlide = () => setActiveIndex((prev) => (prev === 0 ? disciplines.length - 1 : prev - 1));
+
+      return (
+        <section className="py-16 md:py-24 bg-white overflow-hidden">
+          <div className="max-w-[1200px] mx-auto px-6 lg:px-8">
+            <SectionHeading subtitle="Our Curriculum" title="Learn and Grow." align="left" />
+            
+            {/* The Slider Container - Fully Responsive */}
+            <div className="relative mt-8 md:mt-12 rounded-[24px] md:rounded-[40px] overflow-hidden bg-[#1d1d1f] h-[480px] md:h-[600px] group shadow-2xl">
+              
+              {/* Images */}
+              {disciplines.map((item, idx) => (
+                <div 
+                  key={item.id} 
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${idx === activeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+                >
+                  <img src={item.img} alt={item.title} className="w-full h-full object-cover md:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+                </div>
+              ))}
+
+              {/* Text Content overlay */}
+              <div className="absolute inset-0 z-20 flex flex-col justify-end p-6 pb-24 md:pb-16 md:p-16">
+                <div className="max-w-2xl">
+                  <h3 className="font-serif text-3xl md:text-6xl text-white mb-2 md:mb-4 drop-shadow-lg leading-tight">
+                    {disciplines[activeIndex].title}
+                  </h3>
+                  <p className="text-gray-200 text-sm md:text-xl font-light mb-6 md:mb-8 drop-shadow-md line-clamp-3 md:line-clamp-none">
+                    {disciplines[activeIndex].desc}
+                  </p>
+                  <Button 
+                    variant="primary" 
+                    className="!bg-white !text-[#1d1d1f] hover:!bg-gray-200 !border-none font-semibold px-6 py-3 md:px-8 md:py-4 text-sm md:text-base shadow-lg"
+                  >
+                    Explore {disciplines[activeIndex].title}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Mobile and Desktop Navigation Buttons */}
+              <div className="absolute right-4 bottom-4 md:right-16 md:bottom-16 z-30 flex space-x-2 md:space-x-4">
+                <button 
+                  onClick={prevSlide}
+                  className="h-10 w-10 md:h-14 md:w-14 rounded-full backdrop-blur-md bg-white/20 border border-white/30 flex items-center justify-center text-white hover:bg-white/40 transition-colors"
+                >
+                  <ChevronLeft className="h-5 w-5 md:h-6 md:w-6" />
+                </button>
+                <button 
+                  onClick={nextSlide}
+                  className="h-10 w-10 md:h-14 md:w-14 rounded-full backdrop-blur-md bg-white/20 border border-white/30 flex items-center justify-center text-white hover:bg-white/40 transition-colors"
+                >
+                  <ChevronRight className="h-5 w-5 md:h-6 md:w-6" />
+                </button>
+              </div>
+
+              {/* Progress Indicators */}
+              <div className="absolute top-6 left-6 md:top-12 md:left-16 z-30 flex space-x-2">
+                {disciplines.map((_, idx) => (
+                  <div 
+                    key={idx} 
+                    className={`h-1 rounded-full transition-all duration-500 ${idx === activeIndex ? 'w-8 md:w-12 bg-white' : 'w-2 md:w-3 bg-white/40'}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    const NewsAndEventsSection = () => (
+      <section className="py-16 md:py-24 bg-[#f5f5f7]">
+        <div className="max-w-[1200px] mx-auto px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 md:mb-16 border-b border-[#d2d2d7] pb-6">
+            <h2 className="font-serif text-4xl md:text-5xl text-[#1d1d1f] tracking-tight">School Noticeboard</h2>
+            <a href="#" onClick={(e) => e.preventDefault()} className="text-[#A51C30] font-medium flex items-center hover:underline mt-4 md:mt-0">
+              View all events <ArrowUpRight className="h-4 w-4 ml-1" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+            {[
+              { category: 'Academics', title: 'Annual Science Exhibition & Innovation Fair', date: 'Upcoming: Nov 12' },
+              { category: 'Sports', title: 'Inter-House Athletics Meet Champions Crowned', date: 'Recent: Oct 28' },
+              { category: 'Community', title: 'Primary Section Parent-Teacher Interactive Session', date: 'Upcoming: Nov 05' }
+            ].map((news, idx) => (
+              <div key={idx} className="group cursor-pointer bg-white p-6 rounded-2xl md:bg-transparent md:p-0 md:rounded-none shadow-sm md:shadow-none border border-gray-100 md:border-none">
+                <p className="text-[#A51C30] text-xs font-bold uppercase tracking-widest mb-2 md:mb-3">{news.category}</p>
+                <h3 className="font-serif text-xl md:text-2xl text-[#1d1d1f] leading-snug mb-3 md:mb-4 group-hover:text-[#A51C30] transition-colors">{news.title}</h3>
+                <p className="text-[#86868b] text-xs md:text-sm font-medium flex items-center"><MapPin className="w-3 h-3 mr-1"/> {news.date}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    const AdmissionsSection = () => (
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-[1200px] mx-auto px-6 lg:px-8">
+          <div className="bg-[#1d1d1f] rounded-[24px] md:rounded-[40px] overflow-hidden flex flex-col lg:flex-row shadow-2xl">
+            
+            <div className="lg:w-1/2 p-8 md:p-12 lg:p-20 text-white flex flex-col justify-center bg-[url('https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1000')] bg-cover bg-center bg-blend-overlay bg-black/80">
+              <SectionHeading subtitle="Admissions" title="Join Our Family." align="left" />
+              <p className="text-gray-300 text-base md:text-lg mb-8 font-light leading-relaxed">
+                We are excited to welcome new students into our warm and vibrant community. Registrations for the upcoming academic year are now open for Pre-K through Grade 11.
+              </p>
+              <ul className="space-y-4 md:space-y-6 mb-8 lg:mb-10">
+                {[
+                  { title: 'Safe & Nurturing Campus', icon: Heart },
+                  { title: 'Modern Learning Tools', icon: BookMarked },
+                  { title: 'Creative Arts & Music', icon: Palette }
+                ].map((item, i) => (
+                  <li key={i} className="flex items-center text-base md:text-lg font-serif">
+                    <div className="bg-[#A51C30] p-2 rounded-full mr-4">
+                        <item.icon className="h-4 w-4 md:h-5 md:w-5 text-white" />
+                    </div>
+                    {item.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:w-1/2 p-8 md:p-12 lg:p-20 bg-white flex flex-col justify-center">
+              <h3 className="text-2xl md:text-3xl font-serif text-[#1d1d1f] mb-6 md:mb-8">Enquiry Form</h3>
+              <form className="space-y-4 md:space-y-6" onSubmit={(e) => e.preventDefault()}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+                  <div className="space-y-2">
+                    <label className="text-xs md:text-sm font-medium text-[#86868b]">Parent's Name</label>
+                    <input type="text" className="w-full bg-[#f5f5f7] rounded-xl px-4 py-3 text-[#1d1d1f] border border-transparent focus:border-[#A51C30] focus:bg-white focus:outline-none transition-colors" placeholder="John Doe" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs md:text-sm font-medium text-[#86868b]">Phone Number</label>
+                    <input type="tel" className="w-full bg-[#f5f5f7] rounded-xl px-4 py-3 text-[#1d1d1f] border border-transparent focus:border-[#A51C30] focus:bg-white focus:outline-none transition-colors" placeholder="+1 234 567 8900" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs md:text-sm font-medium text-[#86868b]">Email Address</label>
+                  <input type="email" className="w-full bg-[#f5f5f7] rounded-xl px-4 py-3 text-[#1d1d1f] border border-transparent focus:border-[#A51C30] focus:bg-white focus:outline-none transition-colors" placeholder="john@example.com" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs md:text-sm font-medium text-[#86868b]">Child's Grade for Admission</label>
+                  <div className="relative">
+                    <select className="w-full bg-[#f5f5f7] rounded-xl px-4 py-3 text-[#1d1d1f] border border-transparent focus:border-[#A51C30] focus:bg-white focus:outline-none transition-colors appearance-none">
+                      <option>Pre-Kindergarten / Kindergarten</option>
+                      <option>Primary (Grades 1-5)</option>
+                      <option>Middle School (Grades 6-8)</option>
+                      <option>Senior School (Grades 9-11)</option>
+                    </select>
+                    <ChevronDown className="absolute right-4 top-3.5 h-5 w-5 text-[#86868b] pointer-events-none" />
+                  </div>
+                </div>
+                <Button className="w-full mt-4 text-base md:text-lg">Submit Enquiry</Button>
+                <p className="text-[10px] md:text-xs text-[#86868b] text-center mt-4">Our admissions counselor will contact you within 24 hours.</p>
+              </form>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    );
+
+    const Footer = () => (
+      <footer className="bg-[#f5f5f7] pt-16 md:pt-20 pb-8 md:pb-10 border-t border-[#d2d2d7]">
+        <div className="max-w-[1200px] mx-auto px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12 md:mb-16 text-sm">
+            <div className="col-span-1 sm:col-span-2 lg:col-span-2 mb-4 lg:mb-0">
+              <div className="flex items-center mb-4">
+                <Building2 className="h-8 w-8 text-[#1d1d1f] mr-2" />
+                <div className="flex flex-col">
+                    <span className="font-serif font-bold text-2xl text-[#1d1d1f] leading-none">Edinburgh</span>
+                    <span className="text-[10px] font-bold tracking-widest uppercase mt-1 text-[#86868b]">Public School</span>
+                </div>
+              </div>
+              <p className="text-[#86868b] leading-relaxed pr-4 max-w-sm">
+                Empowering students to become lifelong learners, critical thinkers, and responsible members of a global society since 1998.
+              </p>
+              <div className="flex space-x-4 mt-6 text-[#1d1d1f]">
+                 {/* Social placeholders */}
+                 <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm cursor-pointer hover:text-[#A51C30] hover:scale-110 transition-all">FB</div>
+                 <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm cursor-pointer hover:text-[#A51C30] hover:scale-110 transition-all">IG</div>
+                 <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm cursor-pointer hover:text-[#A51C30] hover:scale-110 transition-all">TW</div>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-[#1d1d1f] mb-4 uppercase tracking-wider text-xs">Academics</h4>
+              <ul className="space-y-3 text-[#86868b]">
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Primary School</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Middle School</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Senior School</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Sports & Athletics</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-[#1d1d1f] mb-4 uppercase tracking-wider text-xs">Admissions</h4>
+              <ul className="space-y-3 text-[#86868b]">
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">How to Apply</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Fee Structure</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">Campus Tour</a></li>
+                <li><a href="#" onClick={(e) => e.preventDefault()} className="hover:text-[#A51C30] transition-colors">FAQs</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold text-[#1d1d1f] mb-4 uppercase tracking-wider text-xs">Contact</h4>
+              <ul className="space-y-3 text-[#86868b]">
+                <li className="flex items-start"><MapPin className="w-4 h-4 mr-2 mt-1 flex-shrink-0"/> 123 Education Lane, Learning City, 10001</li>
+                <li className="flex items-center"><Phone className="w-4 h-4 mr-2 flex-shrink-0"/> +1 (555) 123-4567</li>
+                <li className="flex items-center"><Mail className="w-4 h-4 mr-2 flex-shrink-0"/> info@edinburgh.edu</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-[#d2d2d7] pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-[#86868b]">
+            <p>&copy; {new Date().getFullYear()} Edinburgh Public School. All rights reserved.</p>
+            <div className="flex space-x-4 mt-4 md:mt-0">
+                <a href="#" className="hover:text-[#1d1d1f]">Privacy Policy</a>
+                <a href="#" className="hover:text-[#1d1d1f]">Terms of Service</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    );
+
+    function App() {
+      const [currentPage, setCurrentPage] = useState('Home');
+
+      useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, [currentPage]);
+
+      const renderPage = () => {
+        switch(currentPage) {
+          case 'Home':
+            return (
+              <React.Fragment>
+                <HeroSection setCurrentPage={setCurrentPage} />
+                <IntroAndStatsSection />
+                <AcademicsSliderSection />
+                <NewsAndEventsSection />
+                <AdmissionsSection />
+              </React.Fragment>
+            );
+          case 'Admissions':
+            return (
+              <div className="pt-[60px] md:pt-[80px]">
+                 <AdmissionsSection />
+              </div>
+            );
+          default: 
+            return (
+              <div className="pt-40 pb-32 min-h-[70vh] bg-white flex flex-col items-center justify-center text-center px-6">
+                 <SectionHeading subtitle={currentPage} title={`Explore ${currentPage}`} align="center" />
+                 <p className="text-[#86868b] max-w-md mx-auto">This section is currently being updated with exciting new content for our school community.</p>
+                 <Button onClick={() => setCurrentPage('Home')} variant="outline" className="mt-8 rounded-full">Return to Homepage</Button>
+              </div>
+            );
+        }
+      };
+
+      return (
+        <div className={`min-h-screen bg-white font-sans text-[#1d1d1f] selection:bg-[#A51C30] selection:text-white`}>
+          <Navigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
+          <main className="w-full">{renderPage()}</main>
+          <Footer />
+        </div>
+      );
+    }
+
+    createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
